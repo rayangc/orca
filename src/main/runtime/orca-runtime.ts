@@ -535,6 +535,11 @@ type RuntimeStore = {
     githubProjects?: GlobalSettings['githubProjects']
     gitlabProjects?: GlobalSettings['gitlabProjects']
     experimentalWorktreeSymlinks?: boolean
+    experimentalActivity?: boolean
+    experimentalTerminalAttention?: boolean
+    experimentalCompactWorktreeCards?: boolean
+    experimentalUnifiedNewTabLauncher?: boolean
+    experimentalPet?: boolean
     mobileAutoRestoreFitMs?: number | null
     voice?: VoiceSettings
   }
@@ -1212,6 +1217,36 @@ type LayoutQueueEntry = {
   }[]
 }
 
+// The curated subset of GlobalSettings exposed to RPC clients (mobile/CLI).
+// Keeping it as a named type avoids drift between getClientSettings and
+// updateClientSettings, which previously duplicated the same key union.
+type ClientSettingsSnapshot = Pick<
+  GlobalSettings,
+  | 'defaultTuiAgent'
+  | 'disabledTuiAgents'
+  | 'agentCmdOverrides'
+  | 'agentStatusHooksEnabled'
+  | 'defaultTaskSource'
+  | 'defaultTaskViewPreset'
+  | 'visibleTaskProviders'
+  | 'defaultRepoSelection'
+  | 'defaultLinearTeamSelection'
+  | 'githubProjects'
+  | 'experimentalActivity'
+  | 'experimentalTerminalAttention'
+  | 'experimentalCompactWorktreeCards'
+  | 'experimentalWorktreeSymlinks'
+  | 'experimentalUnifiedNewTabLauncher'
+  | 'experimentalPet'
+>
+
+// Writable subset: agentCmdOverrides is read-only (resolved from agent config),
+// so it is excluded from what clients may set.
+type ClientSettingsUpdate = Pick<
+  Partial<GlobalSettings>,
+  Exclude<keyof ClientSettingsSnapshot, 'agentCmdOverrides'>
+>
+
 export class OrcaRuntimeService {
   private readonly runtimeId = randomUUID()
   private readonly startedAt = Date.now()
@@ -1554,19 +1589,7 @@ export class OrcaRuntimeService {
     return this.store.recordFeatureInteraction(id)
   }
 
-  getClientSettings(): Pick<
-    GlobalSettings,
-    | 'defaultTuiAgent'
-    | 'disabledTuiAgents'
-    | 'agentCmdOverrides'
-    | 'agentStatusHooksEnabled'
-    | 'defaultTaskSource'
-    | 'defaultTaskViewPreset'
-    | 'visibleTaskProviders'
-    | 'defaultRepoSelection'
-    | 'defaultLinearTeamSelection'
-    | 'githubProjects'
-  > {
+  getClientSettings(): ClientSettingsSnapshot {
     if (!this.store?.getSettings) {
       throw new Error('runtime_unavailable')
     }
@@ -1581,36 +1604,20 @@ export class OrcaRuntimeService {
       visibleTaskProviders: settings.visibleTaskProviders ?? [...TASK_PROVIDERS],
       defaultRepoSelection: settings.defaultRepoSelection ?? null,
       defaultLinearTeamSelection: settings.defaultLinearTeamSelection ?? null,
-      githubProjects: settings.githubProjects
+      githubProjects: settings.githubProjects,
+      // Why: experimental feature flags are surfaced to RPC clients (mobile)
+      // so the phone can toggle them; they read/write the same store the
+      // desktop Experimental pane uses, so changes stay in sync both ways.
+      experimentalActivity: settings.experimentalActivity ?? false,
+      experimentalTerminalAttention: settings.experimentalTerminalAttention ?? false,
+      experimentalCompactWorktreeCards: settings.experimentalCompactWorktreeCards ?? false,
+      experimentalWorktreeSymlinks: settings.experimentalWorktreeSymlinks ?? false,
+      experimentalUnifiedNewTabLauncher: settings.experimentalUnifiedNewTabLauncher ?? false,
+      experimentalPet: settings.experimentalPet ?? false
     }
   }
 
-  updateClientSettings(
-    updates: Pick<
-      Partial<GlobalSettings>,
-      | 'agentStatusHooksEnabled'
-      | 'defaultTuiAgent'
-      | 'disabledTuiAgents'
-      | 'defaultTaskSource'
-      | 'defaultTaskViewPreset'
-      | 'visibleTaskProviders'
-      | 'defaultRepoSelection'
-      | 'defaultLinearTeamSelection'
-      | 'githubProjects'
-    >
-  ): Pick<
-    GlobalSettings,
-    | 'defaultTuiAgent'
-    | 'disabledTuiAgents'
-    | 'agentCmdOverrides'
-    | 'agentStatusHooksEnabled'
-    | 'defaultTaskSource'
-    | 'defaultTaskViewPreset'
-    | 'visibleTaskProviders'
-    | 'defaultRepoSelection'
-    | 'defaultLinearTeamSelection'
-    | 'githubProjects'
-  > {
+  updateClientSettings(updates: ClientSettingsUpdate): ClientSettingsSnapshot {
     if (!this.store?.getSettings || !this.store.updateSettings) {
       throw new Error('runtime_unavailable')
     }

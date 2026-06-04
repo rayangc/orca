@@ -104,6 +104,42 @@ describe('client UI RPC methods', () => {
     })
   })
 
+  it('passes experimental feature flags through the strict settings.update gate', async () => {
+    const runtime = {
+      getRuntimeId: () => 'test-runtime',
+      updateClientSettings: vi.fn(() => ({}))
+    } as unknown as OrcaRuntimeService
+    const dispatcher = new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS })
+
+    const response = await dispatcher.dispatch(
+      makeRequest('settings.update', {
+        experimentalActivity: true,
+        experimentalCompactWorktreeCards: false
+      })
+    )
+
+    expect(response).toMatchObject({ ok: true })
+    expect(runtime.updateClientSettings).toHaveBeenCalledWith({
+      experimentalActivity: true,
+      experimentalCompactWorktreeCards: false
+    })
+  })
+
+  it('rejects unknown settings.update keys at the strict gate', async () => {
+    const runtime = {
+      getRuntimeId: () => 'test-runtime',
+      updateClientSettings: vi.fn(() => ({}))
+    } as unknown as OrcaRuntimeService
+    const dispatcher = new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS })
+
+    const response = await dispatcher.dispatch(
+      makeRequest('settings.update', { notARealSetting: true })
+    )
+
+    expect(response).toMatchObject({ ok: false })
+    expect(runtime.updateClientSettings).not.toHaveBeenCalled()
+  })
+
   it('returns the runtime host persisted UI state', async () => {
     const ui: PersistedUIState = {
       ...getDefaultUIState(),
