@@ -122,7 +122,15 @@ const SettingsUpdate = z
     agentStatusHooksEnabled: z.boolean().optional(),
     defaultRepoSelection: z.array(z.string()).nullable().optional(),
     defaultLinearTeamSelection: z.array(z.string()).nullable().optional(),
-    githubProjects: GitHubProjectSettings.optional()
+    githubProjects: GitHubProjectSettings.optional(),
+    // Experimental feature flags toggleable from RPC clients (e.g. mobile).
+    // Plain booleans backed by the same store as the desktop Experimental pane.
+    experimentalActivity: z.boolean().optional(),
+    experimentalTerminalAttention: z.boolean().optional(),
+    experimentalCompactWorktreeCards: z.boolean().optional(),
+    experimentalWorktreeSymlinks: z.boolean().optional(),
+    experimentalUnifiedNewTabLauncher: z.boolean().optional(),
+    experimentalPet: z.boolean().optional()
   })
   .strict()
   .default({})

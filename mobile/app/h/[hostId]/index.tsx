@@ -27,7 +27,8 @@ import {
   Moon,
   Filter,
   Check,
-  UserCircle
+  UserCircle,
+  FlaskConical
 } from 'lucide-react-native'
 import type { RpcClient } from '../../../src/transport/rpc-client'
 import { loadHosts, updateLastConnected, removeHost } from '../../../src/transport/host-store'
@@ -953,27 +954,25 @@ export default function HostScreen() {
 
           <View style={styles.toolbarSpacer} />
 
-          <Pressable
-            style={styles.searchToggle}
-            onPress={() => router.push(`/h/${hostId}/accounts`)}
-            disabled={connState !== 'connected'}
-          >
-            <UserCircle
-              size={16}
-              color={connState === 'connected' ? colors.textSecondary : colors.textMuted}
-            />
-          </Pressable>
-
-          <Pressable
-            style={styles.searchToggle}
-            onPress={() => router.push(`/h/${hostId}/tasks`)}
-            disabled={connState !== 'connected'}
-          >
-            <List
-              size={16}
-              color={connState === 'connected' ? colors.textSecondary : colors.textMuted}
-            />
-          </Pressable>
+          {(
+            [
+              { route: 'accounts', Icon: UserCircle },
+              { route: 'tasks', Icon: List },
+              { route: 'experimental', Icon: FlaskConical }
+            ] as const
+          ).map(({ route, Icon }) => (
+            <Pressable
+              key={route}
+              style={styles.searchToggle}
+              onPress={() => router.push(`/h/${hostId}/${route}`)}
+              disabled={connState !== 'connected'}
+            >
+              <Icon
+                size={16}
+                color={connState === 'connected' ? colors.textSecondary : colors.textMuted}
+              />
+            </Pressable>
+          ))}
 
           <Pressable
             style={styles.newButton}
